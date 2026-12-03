@@ -20,7 +20,7 @@ const Footer = () => {
         <p className="text-slate-500 dark:text-slate-400 flex items-center justify-end gap-1 w-full md:w-auto text-right">
           Developed and maintained by{" "}
           <a
-            href="https://www.facebook.com/mdalmamun.islam.7564"
+            href="https://www.facebook.com/almamun.dev1"
             target="_blank"
             rel="noopener noreferrer"
             className="text-orange-500 dark:text-orange-400 hover:text-orange-600 dark:hover:text-orange-300 font-semibold"

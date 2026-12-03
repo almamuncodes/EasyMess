@@ -33,3 +33,4 @@ export const hindBodyFont = Hind_Siliguri({
   variable: "--font-body-bn",
   display: "swap",
 });
+

@@ -116,7 +116,7 @@ If you find EasyMess helpful, please consider giving this repository a ⭐. It h
 
 ## 👨‍💻 Developer
 
-Developed with ❤️ by **[Md Al-Mamun](https://www.facebook.com/mdalmamun.islam.7564)**
+Developed with ❤️ by **[Md Al-Mamun](https://www.facebook.com/almamun.dev1)**
 
-* **Facebook Profile:** [mdalmamun.islam.7564](https://www.facebook.com/mdalmamun.islam.7564)
+* **Facebook Profile:** [mdalmamun.islam.7564](https://www.facebook.com/almamun.dev1)
 * **Live Web App:** [easymess.vercel.app](https://easymess.vercel.app/)

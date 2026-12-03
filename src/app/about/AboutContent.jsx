@@ -166,7 +166,7 @@ export default function AboutContent({ lang }) {
       ];
 
   const PROFILE_IMAGE = "https://res.cloudinary.com/mxsd2pov/image/upload/f_auto,q_auto/IMG_0398_rficpl";
-  const FACEBOOK_LINK = "https://www.facebook.com/mdalmamun.islam.7564";
+  const FACEBOOK_LINK = "https://www.facebook.com/almamun.dev1";
 
   const team = [
     {
