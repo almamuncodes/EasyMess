@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
-import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
+import { displayFont as display, bodyFont as body, monoFont as mono } from "@/lib/fonts";
 import { fetchOverview } from "@/components/action/action2";
 import { authClient } from "@/lib/auth-client";
 import { useTranslation } from "@/lib/useTranslation";
@@ -25,10 +25,6 @@ import { getOptimizedImageUrl, getCachedImageMap, setCachedImageMap } from "@/li
 import MemberAvatar from "@/components/ui/MemberAvatar";
 
 export const dynamic = "force-dynamic";
-
-const display = Fraunces({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-display", display: "swap" });
-const body = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-body", display: "swap" });
-const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
 
 const taka = (n) =>
   new Intl.NumberFormat("en-BD", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);

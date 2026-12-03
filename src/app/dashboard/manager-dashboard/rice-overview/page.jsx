@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
+import { displayFont as display, bodyFont as body, monoFont as mono } from "@/lib/fonts";
 import { GetUser } from "@/components/action/action";
 import { toast } from "sonner";
 import { setCachedImageMap } from "@/lib/image-utils";
@@ -24,10 +24,6 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/lib/useTranslation";
 import { getBDNow, getBDDateStr } from "@/lib/date-utils";
-
-const display = Fraunces({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-display", display: "swap" });
-const body = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-body", display: "swap" });
-const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
 
 function formatRice(val) {
   if (val === undefined || val === null || isNaN(val)) return "0";

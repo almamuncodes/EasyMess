@@ -3,36 +3,16 @@
 import { useEffect, useMemo, useState, useCallback, useRef, memo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Fraunces,
-  Inter,
-  Hind_Siliguri,
-} from "next/font/google";
+  displayFont as fraunces,
+  bodyFont as inter,
+  hindDisplayFont as notoBengali,
+  hindBodyFont as hindSiliguri,
+} from "@/lib/fonts";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
 import { trackEvent } from "@/lib/analytics";
 import { getBDDateStr, getBDNow } from "@/lib/date-utils";
 
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
-});
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-body",
-});
-const notoBengali = Hind_Siliguri({
-  subsets: ["bengali"],
-  weight: ["600", "700"],
-  variable: "--font-display-bn",
-});
-const hindSiliguri = Hind_Siliguri({
-  subsets: ["bengali"],
-  weight: ["400", "500", "600"],
-  variable: "--font-body-bn",
-});
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 const NOTE_MAX_LENGTH = 60;
