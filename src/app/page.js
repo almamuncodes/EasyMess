@@ -208,7 +208,15 @@ export default function LandingPage() {
   const [overviewLoading, setOverviewLoading] = useState(() => !messInfo);
 
   const [selectedMember, setSelectedMember] = useState(null);
-  const [mealSettings, setMealSettings] = useState(null);
+  const [mealSettings, setMealSettings] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = sessionStorage.getItem("cached_meal_settings");
+      if (cached) {
+        try { return JSON.parse(cached); } catch (e) {}
+      }
+    }
+    return null;
+  });
 
   const today = todayDateString();
 
@@ -220,6 +228,10 @@ export default function LandingPage() {
       .then((data) => {
         if (data.success && data.mealSettings) {
           setMealSettings(data.mealSettings);
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("cached_meal_settings", JSON.stringify(data.mealSettings));
+            sessionStorage.setItem("cached_rice_enabled", String(data.mealSettings.enableRiceManagement === true));
+          }
         }
       })
       .catch((err) => console.error("Failed to load meal settings for deadlines:", err));
@@ -357,6 +369,10 @@ export default function LandingPage() {
         setTodayMeals(data);
         if (typeof window !== "undefined") {
           sessionStorage.setItem("cached_today_meals", JSON.stringify(data));
+          if (data?.mealSettings) {
+            sessionStorage.setItem("cached_meal_settings", JSON.stringify(data.mealSettings));
+            sessionStorage.setItem("cached_rice_enabled", String(data.mealSettings.enableRiceManagement === true));
+          }
         }
       } catch (err) {
         console.error("Failed to load today's meals:", err);
@@ -479,11 +495,18 @@ export default function LandingPage() {
     (typeof window !== "undefined" && sessionStorage.getItem("user_has_mess") === "true") ||
     (session && hasMess === true);
 
+  const showRiceSkeleton =
+    mealSettings !== null
+      ? mealSettings?.enableRiceManagement === true
+      : todayMeals?.mealSettings
+      ? todayMeals.mealSettings.enableRiceManagement === true
+      : typeof window !== "undefined" && sessionStorage.getItem("cached_rice_enabled") === "true";
+
   // ১. সেশন লোড হচ্ছে
   if (isPending) {
     // শুধুমাত্র পূর্বে মেস মেম্বার হিসেবে ক্যাশ করা থাকলে হোম স্কেলিটন দেখাবে, অন্যথায় সাধারণ পেজ লোডার
     if (isKnownMessMember) {
-      return <HomeOverviewSkeleton />;
+      return <HomeOverviewSkeleton showRice={showRiceSkeleton} />;
     }
     return <PageLoader text={lang === "en" ? "Loading EasyMess..." : "EasyMess লোড হচ্ছে..."} />;
   }
@@ -733,7 +756,7 @@ export default function LandingPage() {
   // ইউজার লগইন রয়েছে, মেস সদস্যপদ চেক হচ্ছে
   if (checkingMess) {
     if (isKnownMessMember || hasMess === true) {
-      return <HomeOverviewSkeleton />;
+      return <HomeOverviewSkeleton showRice={showRiceSkeleton} />;
     }
     return <PageLoader text={lang === "en" ? "Loading EasyMess..." : "EasyMess লোড হচ্ছে..."} />;
   }
@@ -797,7 +820,7 @@ export default function LandingPage() {
 
   // মেস মেম্বার নিশ্চিত, তবে আজকের মিল ডাটা এখনো লোড হয়নি — স্কেলিটন দেখানো হবে
   if (mealsLoading && !todayMeals) {
-    return <HomeOverviewSkeleton />;
+    return <HomeOverviewSkeleton showRice={showRiceSkeleton} />;
   }
 
   // ================= State 3: Member of an existing mess — read-only overview ================= //
@@ -893,30 +916,37 @@ export default function LandingPage() {
                   <p className="font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold">
                     {type}
                   </p>
-                  <div className="mt-1.5 flex items-center justify-around">
-                    <div className="flex-1 min-w-0">
-                      <div className="h-5 sm:h-6 w-6 sm:w-7 mx-auto rounded-md bg-gray-200/90 dark:bg-slate-800 animate-pulse" />
-                      <p className="font-meta text-[9px] text-[#9a9691] dark:text-slate-500 truncate mt-1">Meal</p>
+                  {showRiceSkeleton ? (
+                    <div className="mt-1.5 flex items-center justify-around">
+                      <div className="flex-1 min-w-0">
+                        <div className="h-5 sm:h-6 w-6 sm:w-7 mx-auto rounded-md bg-gray-200/90 dark:bg-slate-800 animate-pulse" />
+                        <p className="font-meta text-[9px] text-[#9a9691] dark:text-slate-500 truncate mt-1">Meal</p>
+                      </div>
+                      <div className="h-7 w-[1px] bg-gray-200 dark:bg-slate-800 shrink-0 mx-1" />
+                      <div className="flex-1 min-w-0">
+                        <div className="h-5 sm:h-6 w-6 sm:w-7 mx-auto rounded-md bg-amber-300/70 dark:bg-amber-700/50 animate-pulse" />
+                        <p className="font-meta text-[9px] text-amber-700/80 dark:text-amber-400 truncate mt-1 font-medium">Rice</p>
+                      </div>
                     </div>
-                    <div className="h-7 w-[1px] bg-gray-200 dark:bg-slate-800 shrink-0 mx-1" />
-                    <div className="flex-1 min-w-0">
-                      <div className="h-5 sm:h-6 w-6 sm:w-7 mx-auto rounded-md bg-amber-300/70 dark:bg-amber-700/50 animate-pulse" />
-                      <p className="font-meta text-[9px] text-amber-700/80 dark:text-amber-400 truncate mt-1 font-medium">Rice</p>
+                  ) : (
+                    <div className="mt-2 space-y-1.5">
+                      <div className="h-6 sm:h-7 w-8 mx-auto rounded-md bg-gray-200/90 dark:bg-slate-800 animate-pulse" />
+                      <div className="h-2.5 w-14 mx-auto rounded bg-gray-200/70 dark:bg-slate-800/80 animate-pulse" />
                     </div>
-                  </div>
+                  )}
                 </div>
               ))}
             </div>
 
             {/* Member List Skeleton */}
             <div className="mt-3.5 rounded-2xl bg-white dark:bg-slate-900 shadow-[0_1px_3px_rgba(22,24,29,0.05)] ring-1 ring-[#EAE7E0] dark:ring-slate-800 overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[#E7E5E1] dark:border-slate-800 px-5 py-3 bg-gray-50/50 dark:bg-slate-800/40">
+              <div className={`flex items-center justify-between border-b border-[#E7E5E1] dark:border-slate-800 ${showRiceSkeleton ? "px-3.5 sm:px-5" : "px-5"} py-3 bg-gray-50/50 dark:bg-slate-800/40`}>
                 <p className="font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold">
                   {t("memberHeader")}
                 </p>
-                <div className="flex gap-4 sm:gap-6 shrink-0">
+                <div className={`flex ${showRiceSkeleton ? "gap-1.5 sm:gap-3" : "gap-4 sm:gap-6"} shrink-0`}>
                   {["B", "L", "D"].map((col) => (
-                    <p key={col} className="w-8 text-center font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold">
+                    <p key={col} className={`${showRiceSkeleton ? "w-11 sm:w-14" : "w-8"} text-center font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold`}>
                       {col}
                     </p>
                   ))}
@@ -932,7 +962,7 @@ export default function LandingPage() {
               ].map((row, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between px-5 py-3 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-[#F3F1EC] dark:[&:not(:last-child)]:border-slate-800/60"
+                  className={`flex items-center justify-between ${showRiceSkeleton ? "px-3.5 sm:px-5" : "px-5"} py-3 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-[#F3F1EC] dark:[&:not(:last-child)]:border-slate-800/60`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                     <div className="h-8 w-8 rounded-full bg-gray-200/90 dark:bg-slate-800 shrink-0 animate-pulse" />
@@ -945,18 +975,45 @@ export default function LandingPage() {
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-4 sm:gap-6 shrink-0">
-                    {row.dots.map((isOn, dotIdx) => (
-                      <div key={dotIdx} className="w-8 flex items-center justify-center">
-                        <span
-                          className={`block h-3 w-3 rounded-full ${
-                            isOn
-                              ? "bg-[#FF6900] shadow-xs shadow-orange-500/40 opacity-70 animate-pulse"
-                              : "bg-[#E7E5E1] dark:bg-slate-800"
-                          }`}
-                        />
-                      </div>
-                    ))}
+                  <div className={`flex ${showRiceSkeleton ? "gap-1.5 sm:gap-3" : "gap-4 sm:gap-6"} shrink-0`}>
+                    {row.dots.map((isOn, dotIdx) =>
+                      showRiceSkeleton ? (
+                        <div
+                          key={dotIdx}
+                          className="w-11 sm:w-14 h-7 rounded-xl border border-[#EAE7E0] dark:border-slate-700/80 bg-[#FAF9F6] dark:bg-slate-800/60 px-1 sm:px-1.5 flex items-center justify-between"
+                        >
+                          <div className="flex-1 flex justify-center">
+                            <span
+                              className={`block h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full ${
+                                isOn
+                                  ? "bg-[#FF6900] shadow-xs shadow-orange-500/40 opacity-70 animate-pulse"
+                                  : "bg-[#E2DFD9] dark:bg-slate-700"
+                              }`}
+                            />
+                          </div>
+                          <div className="h-3.5 w-[1px] bg-[#E5E2DC] dark:bg-slate-700/80 shrink-0" />
+                          <div className="flex-1 flex justify-center">
+                            <span
+                              className={`block h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full ${
+                                isOn
+                                  ? "bg-emerald-500 shadow-xs shadow-emerald-500/40 opacity-70 animate-pulse"
+                                  : "bg-[#E2DFD9] dark:bg-slate-700"
+                              }`}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div key={dotIdx} className="w-8 flex items-center justify-center">
+                          <span
+                            className={`block h-3 w-3 rounded-full ${
+                              isOn
+                                ? "bg-[#FF6900] shadow-xs shadow-orange-500/40 opacity-70 animate-pulse"
+                                : "bg-[#E7E5E1] dark:bg-slate-800"
+                            }`}
+                          />
+                        </div>
+                      )
+                    )}
                   </div>
                 </div>
               ))}
@@ -967,11 +1024,22 @@ export default function LandingPage() {
             {mealError ? t("couldNotLoadMeals") : t("couldNotLoadMeals")}
           </p>
         ) : (
+          (() => {
+            const isRiceEnabled =
+              mealSettings !== null
+                ? mealSettings?.enableRiceManagement === true
+                : todayMeals?.mealSettings?.enableRiceManagement === true;
+            const riceUnitName = mealSettings?.riceUnitName || todayMeals?.mealSettings?.riceUnitName || (lang === "en" ? "Rice" : "চাল");
+
+            return (
           <>
             {/* Meals Summary — Breakfast, Lunch, Dinner */}
             <div className="mt-2.5 grid grid-cols-3 gap-2 sm:gap-3">
               {mealTypes.map((m) => {
-                const guestKey = `guest${m.key.charAt(0).toUpperCase()}${m.key.slice(1)}`;
+                const capKey = `${m.key.charAt(0).toUpperCase()}${m.key.slice(1)}`;
+                const guestKey = `guest${capKey}`;
+                const guestRiceKey = `${guestKey}Rice`;
+
                 const totalMealCount = todayMeals.summary?.[m.key] ?? 0;
                 const guestCountForType = todayMeals.members.reduce(
                   (sum, mem) => sum + (mem[guestKey] || 0),
@@ -979,15 +1047,20 @@ export default function LandingPage() {
                 );
                 const ownCountForType = Math.max(0, totalMealCount - guestCountForType);
 
-                const isRiceEnabled = !!(mealSettings?.enableRiceManagement || todayMeals?.mealSettings?.enableRiceManagement);
-                const riceUnitName = mealSettings?.riceUnitName || todayMeals?.mealSettings?.riceUnitName || (lang === "en" ? "Rice" : "চাল");
+                const guestRiceCountForType = todayMeals.members.reduce((sum, mem) => {
+                  if (mem.riceCount === false) return sum;
+                  const gRice = mem[guestRiceKey] !== undefined ? mem[guestRiceKey] : (mem[guestKey] || 0);
+                  return sum + gRice;
+                }, 0);
 
-                const riceCountForType = todayMeals.summary?.[`rice${m.key.charAt(0).toUpperCase()}${m.key.slice(1)}`] ??
+                const riceCountForType = todayMeals.summary?.[`rice${capKey}`] ??
                   todayMeals.members.reduce((sum, mem) => {
+                    if (mem.riceCount === false) return sum;
                     const isRiceOn = mem[`${m.key}Rice`] !== undefined ? mem[`${m.key}Rice`] : mem[m.key];
-                    const guestCount = mem[guestKey] || 0;
-                    return sum + (isRiceOn ? 1 : 0) + guestCount;
+                    const guestRiceCount = mem[guestRiceKey] !== undefined ? mem[guestRiceKey] : (mem[guestKey] || 0);
+                    return sum + (isRiceOn ? 1 : 0) + guestRiceCount;
                   }, 0);
+                const ownRiceCountForType = Math.max(0, riceCountForType - guestRiceCountForType);
 
                 return (
                   <div
@@ -1019,7 +1092,7 @@ export default function LandingPage() {
                             {riceCountForType}
                           </p>
                           <p className="font-meta text-[9px] text-amber-700/80 dark:text-amber-300/80 truncate mt-0.5 font-medium">
-                            {riceUnitName}
+                            {guestRiceCountForType > 0 ? `${ownRiceCountForType}+${guestRiceCountForType}g` : riceUnitName}
                           </p>
                         </div>
                       </div>
@@ -1046,18 +1119,44 @@ export default function LandingPage() {
 
             {/* Members Meal Status List Container */}
             <div className="mt-3.5 rounded-2xl bg-white dark:bg-slate-900 shadow-[0_1px_3px_rgba(22,24,29,0.05)] ring-1 ring-[#EAE7E0] dark:ring-slate-800 overflow-hidden transition-all duration-300">
-              <div className="flex items-center justify-between border-b border-[#E7E5E1] dark:border-slate-800 px-5 py-3 bg-gray-50/50 dark:bg-slate-800/40">
+              {isRiceEnabled && (
+                <div className="flex items-center justify-between border-b border-[#EFECE6] dark:border-slate-800/80 px-3.5 sm:px-5 py-2 bg-[#FAF8F5] dark:bg-slate-900/80 text-[10px] font-meta text-[#6b6f76] dark:text-slate-400">
+                  <span className="font-semibold uppercase tracking-wider">
+                    {isBn ? "প্রতি বেলার বক্স (মিল · চাল)" : "B / L / D Box (Meal · Rice)"}
+                  </span>
+                  <div className="flex items-center gap-3 font-semibold shrink-0">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#FF6900]" />
+                      <span>{isBn ? "মিল (M)" : "Meal (M)"}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                      <span>{isBn ? `${riceUnitName} (R)` : `${riceUnitName} (R)`}</span>
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className={`flex items-center justify-between border-b border-[#E7E5E1] dark:border-slate-800 ${isRiceEnabled ? "px-3.5 sm:px-5 py-2.5" : "px-5 py-3"} bg-gray-50/50 dark:bg-slate-800/40`}>
                 <p className="font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold">
                   {t("memberHeader")}
                 </p>
-                <div className="flex gap-4 sm:gap-6 shrink-0">
+                <div className={`flex ${isRiceEnabled ? "gap-1.5 sm:gap-3" : "gap-4 sm:gap-6"} shrink-0`}>
                   {mealTypes.map((m) => (
-                    <p
+                    <div
                       key={m.key}
-                      className="w-8 text-center font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold"
+                      className={`${isRiceEnabled ? "w-11 sm:w-14" : "w-8"} text-center flex flex-col items-center`}
                     >
-                      {m.label.slice(0, 1)}
-                    </p>
+                      <p className="font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold leading-none">
+                        {m.label.slice(0, 1)}
+                      </p>
+                      {isRiceEnabled && (
+                        <div className="mt-1 flex items-center justify-between w-full px-1.5 sm:px-2 text-[8px] font-meta font-bold leading-none">
+                          <span className="text-[#FF6900]">{isBn ? "মি" : "M"}</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">{isBn ? "চা" : "R"}</span>
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
@@ -1068,11 +1167,18 @@ export default function LandingPage() {
                   (member.guestBreakfast || 0) +
                   (member.guestLunch || 0) +
                   (member.guestDinner || 0);
+                const totalGuestRiceForMember = isRiceEnabled
+                  ? member.riceCount === false
+                    ? 0
+                    : (member.guestBreakfastRice !== undefined ? member.guestBreakfastRice : (member.guestBreakfast || 0)) +
+                      (member.guestLunchRice !== undefined ? member.guestLunchRice : (member.guestLunch || 0)) +
+                      (member.guestDinnerRice !== undefined ? member.guestDinnerRice : (member.guestDinner || 0))
+                  : 0;
 
                 return (
                   <div
                     key={member.userId}
-                    className="flex items-center justify-between px-5 py-3 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-[#F3F1EC] dark:[&:not(:last-child)]:border-slate-800/60 hover:bg-orange-50/30 dark:hover:bg-slate-800/30 transition-colors"
+                    className={`flex items-center justify-between ${isRiceEnabled ? "px-3.5 sm:px-5" : "px-5"} py-3 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-[#F3F1EC] dark:[&:not(:last-child)]:border-slate-800/60 hover:bg-orange-50/30 dark:hover:bg-slate-800/30 transition-colors`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 pr-2">
                       {member.image ? (
@@ -1108,15 +1214,107 @@ export default function LandingPage() {
                             +{totalGuestForMember} Guest
                           </span>
                         )}
+                        {isRiceEnabled && totalGuestRiceForMember > 0 && totalGuestRiceForMember !== totalGuestForMember && (
+                          <span className="font-meta text-[10px] px-1.5 py-0.2 rounded-full font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/50">
+                            +{totalGuestRiceForMember} {isBn ? "গেস্ট চাল" : "Rice Guest"}
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    <div className="flex gap-4 sm:gap-6 shrink-0">
+                    <div className={`flex ${isRiceEnabled ? "gap-1.5 sm:gap-3" : "gap-4 sm:gap-6"} shrink-0`}>
                       {mealTypes.map((m) => {
                         const isOpen = isDeadlineActive(m.key);
                         const isMealOn = !!member[m.key];
-                        const guestKey = `guest${m.key.charAt(0).toUpperCase()}${m.key.slice(1)}`;
+                        const capKey = `${m.key.charAt(0).toUpperCase()}${m.key.slice(1)}`;
+                        const guestKey = `guest${capKey}`;
+                        const guestRiceKey = `${guestKey}Rice`;
                         const guestCountForMeal = member[guestKey] || 0;
+                        const isRiceOn =
+                          member.riceCount === false
+                            ? false
+                            : member[`${m.key}Rice`] !== undefined
+                            ? !!member[`${m.key}Rice`]
+                            : isMealOn;
+                        const guestRiceCountForMeal =
+                          member.riceCount === false
+                            ? 0
+                            : member[guestRiceKey] !== undefined
+                            ? member[guestRiceKey]
+                            : guestCountForMeal;
+
+                        if (isRiceEnabled) {
+                          return (
+                            <div
+                              key={m.key}
+                              className="w-11 sm:w-14 h-7 rounded-xl border border-[#EAE7E0] dark:border-slate-700/80 bg-[#FAF9F6] dark:bg-slate-800/60 px-1 sm:px-1.5 flex items-center justify-between relative"
+                            >
+                              {/* Meal Dot */}
+                              <div className="relative flex items-center justify-center flex-1">
+                                <span
+                                  className={`block h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full transition-all duration-300 ${
+                                    isMealOn
+                                      ? isOpen
+                                        ? "bg-[#FF6900] shadow-sm shadow-orange-500/50 scale-110 ring-2 ring-orange-400/40"
+                                        : "bg-[#FF6900] shadow-sm shadow-orange-500/40 scale-105 opacity-90"
+                                      : guestCountForMeal > 0
+                                        ? "bg-amber-500/30 border border-amber-500"
+                                        : "bg-[#E2DFD9] dark:bg-slate-700"
+                                  }`}
+                                  style={
+                                    isMealOn && isOpen
+                                      ? { animation: "pulse 3.5s cubic-bezier(0.4, 0, 0.6, 1) infinite" }
+                                      : undefined
+                                  }
+                                  title={`${isMe ? t("youLabel") : member.name} — ${m.label} (${isBn ? "মিল" : "Meal"}): ${
+                                    isMealOn ? "ON" : "OFF"
+                                  }${guestCountForMeal > 0 ? ` (+${guestCountForMeal} Guest)` : ""}`}
+                                />
+                                {guestCountForMeal > 0 && (
+                                  <span
+                                    className="absolute -top-2.5 -left-1.5 text-[8px] font-black text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950 px-1 rounded-full border border-amber-300 dark:border-amber-800 leading-none py-0.5 shadow-2xs"
+                                    title={`${guestCountForMeal} Guest ${m.label} Meal(s)`}
+                                  >
+                                    +{guestCountForMeal}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="h-3.5 w-[1px] bg-[#E5E2DC] dark:bg-slate-700/80 shrink-0" />
+
+                              {/* Rice Dot */}
+                              <div className="relative flex items-center justify-center flex-1">
+                                <span
+                                  className={`block h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full transition-all duration-300 ${
+                                    isRiceOn
+                                      ? isOpen
+                                        ? "bg-emerald-500 shadow-sm shadow-emerald-500/50 scale-110 ring-2 ring-emerald-400/40"
+                                        : "bg-emerald-500 shadow-sm shadow-emerald-500/40 scale-105 opacity-90"
+                                      : guestRiceCountForMeal > 0
+                                        ? "bg-emerald-500/25 border border-emerald-500"
+                                        : "bg-[#E2DFD9] dark:bg-slate-700"
+                                  }`}
+                                  style={
+                                    isRiceOn && isOpen
+                                      ? { animation: "pulse 3.5s cubic-bezier(0.4, 0, 0.6, 1) infinite" }
+                                      : undefined
+                                  }
+                                  title={`${isMe ? t("youLabel") : member.name} — ${m.label} (${riceUnitName}): ${
+                                    isRiceOn ? "ON" : "OFF"
+                                  }${guestRiceCountForMeal > 0 ? ` (+${guestRiceCountForMeal} Guest)` : ""}`}
+                                />
+                                {guestRiceCountForMeal > 0 && (
+                                  <span
+                                    className="absolute -top-2.5 -right-1.5 text-[8px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950 px-1 rounded-full border border-emerald-300 dark:border-emerald-800 leading-none py-0.5 shadow-2xs"
+                                    title={`${guestRiceCountForMeal} Guest ${m.label} ${riceUnitName}`}
+                                  >
+                                    +{guestRiceCountForMeal}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
 
                         return (
                           <div key={m.key} className="w-8 flex items-center justify-center relative">
@@ -1159,6 +1357,8 @@ export default function LandingPage() {
               {t("viewOnlyDesc")}
             </p>
           </>
+            );
+          })()
         )}
       </section>
 

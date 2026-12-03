@@ -42,18 +42,30 @@ export default function ManagerSettingsPage() {
   // Fetch manager settings on load
   useEffect(() => {
     if (!userId) return;
+    let cancelled = false;
+    let hasCached = false;
 
     if (typeof window !== "undefined") {
       const cached = sessionStorage.getItem(`manager_settings_${userId}`);
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
-          setMessData(parsed);
-          setMealSettings(parsed.mealSettings || {});
+          hasCached = true;
+          Promise.resolve().then(() => {
+            if (!cancelled) {
+              setMessData(parsed);
+              setMealSettings(parsed.mealSettings || {});
+              setLoading(false);
+            }
+          });
         } catch (e) {}
-      } else {
-        if (!messData) setLoading(true);
       }
+    }
+
+    if (!hasCached) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setLoading(true);
+      });
     }
 
     const fetchSettings = async () => {
@@ -68,19 +80,24 @@ export default function ManagerSettingsPage() {
           throw new Error(data.message || "Failed to load settings");
         }
 
-        setMessData(data);
-        setMealSettings(data.mealSettings || {});
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem(`manager_settings_${userId}`, JSON.stringify(data));
+        if (!cancelled) {
+          setMessData(data);
+          setMealSettings(data.mealSettings || {});
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem(`manager_settings_${userId}`, JSON.stringify(data));
+          }
         }
       } catch (err) {
-        if (!messData) setError(err.message || "Something went wrong");
+        if (!cancelled && !hasCached) setError(err.message || "Something went wrong");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchSettings();
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
   const handleFieldChange = (key, value) => {
@@ -112,6 +129,15 @@ export default function ManagerSettingsPage() {
 
       if (!data.success) {
         throw new Error(data.message || "Failed to update settings");
+      }
+
+      if (typeof window !== "undefined") {
+        const updatedMessData = { ...messData, mealSettings };
+        setMessData(updatedMessData);
+        sessionStorage.setItem(`manager_settings_${userId}`, JSON.stringify(updatedMessData));
+        sessionStorage.setItem("cached_meal_settings", JSON.stringify(mealSettings));
+        sessionStorage.setItem("cached_rice_enabled", String(mealSettings.enableRiceManagement === true));
+        sessionStorage.removeItem("cached_today_meals");
       }
 
       setSuccessMsg("Meal settings updated successfully ✅");

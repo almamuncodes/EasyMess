@@ -2,7 +2,7 @@
 
 import React from "react";
 
-export default function HomeOverviewSkeleton() {
+export default function HomeOverviewSkeleton({ showRice = false }) {
   const memberRowWidths = [
     { nameWidth: "w-28", isManager: true, dots: [true, true, true] },
     { nameWidth: "w-36", isManager: false, dots: [true, true, true] },
@@ -71,26 +71,33 @@ export default function HomeOverviewSkeleton() {
               <p className="font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold">
                 {type}
               </p>
-              <div className="mt-1.5 flex items-center justify-around">
-                {/* Left (Meal) */}
-                <div className="flex-1 min-w-0">
-                  <div className="h-5 sm:h-6 w-6 sm:w-7 mx-auto rounded-md bg-gray-200/90 dark:bg-slate-800 animate-pulse" />
-                  <p className="font-meta text-[9px] text-[#9a9691] dark:text-slate-500 truncate mt-1">
-                    Meal
-                  </p>
-                </div>
+              {showRice ? (
+                <div className="mt-1.5 flex items-center justify-around">
+                  {/* Left (Meal) */}
+                  <div className="flex-1 min-w-0">
+                    <div className="h-5 sm:h-6 w-6 sm:w-7 mx-auto rounded-md bg-gray-200/90 dark:bg-slate-800 animate-pulse" />
+                    <p className="font-meta text-[9px] text-[#9a9691] dark:text-slate-500 truncate mt-1">
+                      Meal
+                    </p>
+                  </div>
 
-                {/* Divider Line */}
-                <div className="h-7 w-[1px] bg-gray-200 dark:bg-slate-800 shrink-0 mx-1" />
+                  {/* Divider Line */}
+                  <div className="h-7 w-[1px] bg-gray-200 dark:bg-slate-800 shrink-0 mx-1" />
 
-                {/* Right (Rice) */}
-                <div className="flex-1 min-w-0">
-                  <div className="h-5 sm:h-6 w-6 sm:w-7 mx-auto rounded-md bg-amber-300/70 dark:bg-amber-700/50 animate-pulse" />
-                  <p className="font-meta text-[9px] text-amber-700/80 dark:text-amber-400 truncate mt-1 font-medium">
-                    Rice
-                  </p>
+                  {/* Right (Rice) */}
+                  <div className="flex-1 min-w-0">
+                    <div className="h-5 sm:h-6 w-6 sm:w-7 mx-auto rounded-md bg-amber-300/70 dark:bg-amber-700/50 animate-pulse" />
+                    <p className="font-meta text-[9px] text-amber-700/80 dark:text-amber-400 truncate mt-1 font-medium">
+                      Rice
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="mt-2 space-y-1.5">
+                  <div className="h-6 sm:h-7 w-8 mx-auto rounded-md bg-gray-200/90 dark:bg-slate-800 animate-pulse" />
+                  <div className="h-2.5 w-14 mx-auto rounded bg-gray-200/70 dark:bg-slate-800/80 animate-pulse" />
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -98,15 +105,15 @@ export default function HomeOverviewSkeleton() {
         {/* Members Meal Status List Container */}
         <div className="mt-3.5 rounded-2xl bg-white dark:bg-slate-900 shadow-[0_1px_3px_rgba(22,24,29,0.05)] ring-1 ring-[#EAE7E0] dark:ring-slate-800 overflow-hidden">
           {/* Table Header */}
-          <div className="flex items-center justify-between border-b border-[#E7E5E1] dark:border-slate-800 px-5 py-3 bg-gray-50/50 dark:bg-slate-800/40">
+          <div className={`flex items-center justify-between border-b border-[#E7E5E1] dark:border-slate-800 ${showRice ? "px-3.5 sm:px-5" : "px-5"} py-3 bg-gray-50/50 dark:bg-slate-800/40`}>
             <p className="font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold">
               MEMBER
             </p>
-            <div className="flex gap-4 sm:gap-6 shrink-0">
+            <div className={`flex ${showRice ? "gap-1.5 sm:gap-3" : "gap-4 sm:gap-6"} shrink-0`}>
               {["B", "L", "D"].map((col) => (
                 <p
                   key={col}
-                  className="w-8 text-center font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold"
+                  className={`${showRice ? "w-11 sm:w-14" : "w-8"} text-center font-meta text-[10px] uppercase tracking-wide text-[#9a9691] dark:text-slate-400 font-semibold`}
                 >
                   {col}
                 </p>
@@ -118,7 +125,7 @@ export default function HomeOverviewSkeleton() {
           {memberRowWidths.map((row, idx) => (
             <div
               key={idx}
-              className="flex items-center justify-between px-5 py-3 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-[#F3F1EC] dark:[&:not(:last-child)]:border-slate-800/60"
+              className={`flex items-center justify-between ${showRice ? "px-3.5 sm:px-5" : "px-5"} py-3 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-[#F3F1EC] dark:[&:not(:last-child)]:border-slate-800/60`}
             >
               {/* Avatar + Name */}
               <div className="flex items-center gap-2.5 min-w-0 pr-2">
@@ -130,18 +137,45 @@ export default function HomeOverviewSkeleton() {
               </div>
 
               {/* Status Dots (B, L, D) */}
-              <div className="flex gap-4 sm:gap-6 shrink-0">
-                {row.dots.map((isOn, dotIdx) => (
-                  <div key={dotIdx} className="w-8 flex items-center justify-center">
-                    <span
-                      className={`block h-3 w-3 rounded-full ${
-                        isOn
-                          ? "bg-[#FF6900] shadow-xs shadow-orange-500/40 opacity-70 animate-pulse"
-                          : "bg-[#E7E5E1] dark:bg-slate-800"
-                      }`}
-                    />
-                  </div>
-                ))}
+              <div className={`flex ${showRice ? "gap-1.5 sm:gap-3" : "gap-4 sm:gap-6"} shrink-0`}>
+                {row.dots.map((isOn, dotIdx) =>
+                  showRice ? (
+                    <div
+                      key={dotIdx}
+                      className="w-11 sm:w-14 h-7 rounded-xl border border-[#EAE7E0] dark:border-slate-700/80 bg-[#FAF9F6] dark:bg-slate-800/60 px-1 sm:px-1.5 flex items-center justify-between"
+                    >
+                      <div className="flex-1 flex justify-center">
+                        <span
+                          className={`block h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full ${
+                            isOn
+                              ? "bg-[#FF6900] shadow-xs shadow-orange-500/40 opacity-70 animate-pulse"
+                              : "bg-[#E2DFD9] dark:bg-slate-700"
+                          }`}
+                        />
+                      </div>
+                      <div className="h-3.5 w-[1px] bg-[#E5E2DC] dark:bg-slate-700/80 shrink-0" />
+                      <div className="flex-1 flex justify-center">
+                        <span
+                          className={`block h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full ${
+                            isOn
+                              ? "bg-emerald-500 shadow-xs shadow-emerald-500/40 opacity-70 animate-pulse"
+                              : "bg-[#E2DFD9] dark:bg-slate-700"
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={dotIdx} className="w-8 flex items-center justify-center">
+                      <span
+                        className={`block h-3 w-3 rounded-full ${
+                          isOn
+                            ? "bg-[#FF6900] shadow-xs shadow-orange-500/40 opacity-70 animate-pulse"
+                            : "bg-[#E7E5E1] dark:bg-slate-800"
+                        }`}
+                      />
+                    </div>
+                  )
+                )}
               </div>
             </div>
           ))}
